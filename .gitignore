@@ -4,6 +4,7 @@ node_modules/
 config/*.local.json
 state/*.local.json
 state/cv/
+state/.secret-*
 google-credentials.json
 *.log
 .DS_Store

@@ -2,8 +2,7 @@ name: Agent C Company Pitches
 
 on:
   schedule:
-    - cron: '0 12 * * 1-5'
-      timezone: Africa/Lagos
+    - cron: '0 11 * * 1-5'
   workflow_dispatch:
 
 permissions:

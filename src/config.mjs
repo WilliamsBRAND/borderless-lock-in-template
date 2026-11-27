@@ -10,9 +10,18 @@ export async function writeConfig(markdownText) {
     email: a.EMAIL,
     gmail: a.GMAIL,
     lookingFor: a.LOOKING_FOR,
+    achievements: splitList(a.ACHIEVEMENTS),
+    previousCompany: a.PREVIOUS_COMPANY,
+    yearsExperience: a.YEARS_EXPERIENCE,
+    professionalField: a.PROFESSIONAL_FIELD,
+    skills: splitList(a.SKILLS),
+    careerDirection: a.CAREER_DIRECTION,
+    outcomeStatements: splitList(a.OUTCOME_STATEMENTS),
+    engagementTypes: splitList(a.ENGAGEMENT_TYPES),
     cvLink: a.CV_LINK,
     portfolioLink: a.PORTFOLIO_LINK,
     linkedin: a.LINKEDIN,
+    website: a.WEBSITE,
     approvedIntake: a.APPROVED === 'yes'
   }, null, 2));
 

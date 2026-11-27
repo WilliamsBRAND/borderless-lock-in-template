@@ -8,12 +8,13 @@ No API key is required. You sign in with your existing Google and GitHub account
 
 ## What it does
 
-- Copies the Borderless Lock-In tracker into your Google Drive.
+- Copies the Borderless Lock-In tracker into your Google Drive without changing its headers, dropdowns or formulas.
 - Creates a private GitHub repo for you.
-- Saves your Google sign-in as a GitHub Secret in that private repo.
+- Saves your Google sign-in as GitHub Secrets in that private repo.
 - Runs the daily and weekly agents on GitHub.
+- Keeps the Sheet as the source of truth and writes only by header name.
 - Stops a sequence when a company replies.
-- Keeps the Sheet as the source of truth.
+- Holds all outreach until templates, contact queue and real outreach are approved.
 
 ## Before you start
 
@@ -27,39 +28,49 @@ You need:
 
 ## Quick start
 
-1. Clone or download this repo.
-2. Open the folder in VS Code with OpenCode.
-3. Copy `intake/answers.example.md` to `intake/answers.md` and fill it.
+1. Open `START-HERE.md`.
+2. Copy `intake/answers.example.md` to `intake/answers.md` and fill every field.
+3. Set `APPROVED: yes` only after you have checked the answers.
 4. Run `npm install`.
 5. Run `npm run setup`.
-6. Run `npm run test:send`.
-7. Reply to the test email.
-8. Run `npm run reply:check`.
-9. Run `npm run test:reply`.
+6. Run `npm run test:send`, reply to the test email, then run `npm run reply:check`.
+7. Run `npm run test:reply`.
+8. Open the new private repo and read the `Agent A`, `Agent B`, `Agent C`, `Agent D`, `Me`, `Resume`, `Applications` and `Templates` folders.
+9. Add verified decision makers to the live tracker queue.
 10. Only then enable real outreach in `config/approval.json`.
 
 Nothing is sent during setup.
 
+## What the student provides
+
+The student only provides answers, sign-in approvals and the final go-ahead. No API key, no password, no code edits.
+
+The intake includes verified achievements, previous company, years of experience, professional field, skills, career direction, outcome statements, links, Gmail address and test mailbox.
+
 ## Schedules
 
-| Agent | Schedule |
-|---|---|
-| Agent A | Daily 07:00 WAT |
-| Agent B report | Friday 07:00 WAT |
-| Agent B first email | Friday 19:00 WAT |
-| Agent B backup | Saturday 08:00 WAT |
-| Agent B follow-ups | Monday and Wednesday 09:00 WAT |
-| Agent C | Weekdays 12:00 WAT |
-| Reply check | Daily 20:00 WAT |
-| Agent D | Manual only |
+GitHub Actions uses UTC. These UTC crons produce the Notion WAT times.
+
+| Agent | WAT schedule | UTC cron |
+|---|---|---|
+| Agent A | Daily 07:00 | `0 6 * * *` |
+| Agent B report | Friday 07:00 | `0 6 * * 5` |
+| Agent B first email | Friday 19:00 | `0 18 * * 5` |
+| Agent B backup | Saturday 08:00 | `0 7 * * 6` |
+| Agent B follow-ups | Monday and Wednesday 09:00 | `0 8 * * 1,3` |
+| Agent C | Weekdays 12:00 | `0 11 * * 1-5` |
+| Reply check | Daily 20:00 | `0 19 * * *` |
+| Agent D | Manual only | `workflow_dispatch` |
 
 ## Approval rules
 
 - Setup never sends email.
-- Real outreach requires `templatesApproved` and `realOutreachEnabled` to be true.
-- Any reply stops that company's sequence.
+- Real outreach requires `templatesApproved`, `contactQueueApproved` and `realOutreachEnabled` to be true.
+- Any positive or negative reply stops that company's sequence.
+- Automatic replies, bounces and out-of-office messages do not stop a sequence.
 - If the previous reply check failed, sends are held.
 - Unknown eligibility stays blank or `Unclear`. Never guess.
+- Rows with unresolved placeholders are held and explained in `Notes`.
 
 ## Files to read
 

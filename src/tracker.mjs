@@ -1,30 +1,12 @@
-const TEMPLATE_ID = '1zCtTthaCI5VMwKfwucxNLiIqJfosW8-rFY-_XRd8tsI';
+import { HEADERS, STATE_HEADERS, missingHeaders } from './headers.mjs';
 
-const headers = {
-  'Agent A': [
-    'Role', 'Company', 'Job posting URL', 'Company website', 'Why it fits',
-    'Date found', 'Source', 'Application status', 'Nigeria eligible',
-    'Date applied', 'Location', 'Job type', 'Contact person', 'Contact email', 'Notes'
-  ],
-  'Agents B': [
-    'Company', 'Role', 'Contact email', 'Thread ID', 'Status', 'Date sent',
-    'Stage', 'Next due', 'Source', 'Location', 'Contact person', 'Link',
-    'Sequence state', 'Reply status', 'Notes'
-  ],
-  'Agent C': [
-    'Company', 'Role', 'Contact email', 'Thread ID', 'Status', 'Date sent',
-    'Stage', 'Next due', 'Source', 'Location', 'Contact person', 'Link',
-    'Sequence state', 'Reply status', 'Notes'
-  ],
-  'Agent D': [
-    'Company', 'Role', 'Contact email', 'Thread ID', 'Status', 'Date sent',
-    'Stage', 'Next due', 'Source', 'Location', 'Contact person', 'Link',
-    'Sequence state', 'Reply status', 'Notes'
-  ],
-  'LinkedIn DM': [
-    'Name', 'Company', 'Role', 'Profile URL', 'Anchor point', 'Draft DM',
-    'Status', 'Date sent', 'Reply status', 'Notes'
-  ]
+const TEMPLATE_ID = '1zCtTthaCI5VMwKfwucxNLiIqJfosW8-rFY-_XRd8tsI';
+const TAB_TITLES = {
+  'Agent A': 'BORDERLESS LOCK-IN | JOB APPLICATION TRACKER',
+  'Agents B': 'BORDERLESS LOCK-IN | AGENT B — JOB / CLIENT SEARCH AGENT',
+  'Agent C': 'BORDERLESS LOCK-IN | AGENT C — AUTOMATED EMAIL SENDING AGENT',
+  'Agent D': 'BORDERLESS LOCK-IN | AGENT D — AD HOC EMAIL OUTREACH AGENT',
+  'LinkedIn DM': 'BORDERLESS LOCK-IN | LINKEDIN DM TRACKER'
 };
 
 export async function copyTracker(drive, name) {
@@ -36,30 +18,30 @@ export async function copyTracker(drive, name) {
   return response.data.id;
 }
 
-async function writeHeader(sheets, spreadsheetId, title, row, values) {
+async function readRow(sheets, spreadsheetId, range) {
+  const response = await sheets.spreadsheets.values.get({ spreadsheetId, range });
+  return response.data.values?.[0] ?? [];
+}
+
+async function writeRow(sheets, spreadsheetId, range, values) {
   await sheets.spreadsheets.values.update({
     spreadsheetId,
-    range: `'${title}'!${row}:${row}`,
+    range,
     valueInputOption: 'USER_ENTERED',
     requestBody: { values: [values] }
   });
 }
 
+export async function readHeaders(sheets, spreadsheetId, title) {
+  return readRow(sheets, spreadsheetId, `'${title}'!A3:ZZ3`);
+}
+
 export async function setStateValue(sheets, spreadsheetId, key, value) {
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: 'State!A:B'
-  });
-  const rows = response.data.values ?? [];
+  const rows = await readRows(sheets, spreadsheetId, 'State!A:B');
   const index = rows.findIndex((row) => row[0] === key);
 
   if (index >= 0) {
-    await sheets.spreadsheets.values.update({
-      spreadsheetId,
-      range: `State!B${index + 1}`,
-      valueInputOption: 'USER_ENTERED',
-      requestBody: { values: [[String(value)]] }
-    });
+    await writeRow(sheets, spreadsheetId, `State!B${index + 1}`, [String(value)]);
     return;
   }
 
@@ -73,19 +55,20 @@ export async function setStateValue(sheets, spreadsheetId, key, value) {
 }
 
 export async function getStateValue(sheets, spreadsheetId, key) {
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: 'State!A:B'
-  });
-  const rows = response.data.values ?? [];
+  const rows = await readRows(sheets, spreadsheetId, 'State!A:B');
   const found = rows.find((row) => row[0] === key);
   return found?.[1] ?? null;
+}
+
+async function readRows(sheets, spreadsheetId, range) {
+  const response = await sheets.spreadsheets.values.get({ spreadsheetId, range });
+  return response.data.values ?? [];
 }
 
 export async function ensureStructure(sheets, spreadsheetId) {
   const meta = await sheets.spreadsheets.get({ spreadsheetId });
   const titles = (meta.data.sheets ?? []).map((sheet) => sheet.properties.title);
-  const required = [...Object.keys(headers), 'State'];
+  const required = ['Tracker', ...Object.keys(HEADERS), 'State'];
   const missing = required.filter((title) => !titles.includes(title));
 
   if (missing.length > 0) {
@@ -97,9 +80,13 @@ export async function ensureStructure(sheets, spreadsheetId) {
     });
   }
 
-  await writeHeader(sheets, spreadsheetId, 'State', 'A1', ['key', 'value']);
-  for (const [title, values] of Object.entries(headers)) {
-    await writeHeader(sheets, spreadsheetId, title, 'A3', values);
+  await writeRow(sheets, spreadsheetId, 'State!A1', STATE_HEADERS);
+  for (const [title, values] of Object.entries(HEADERS)) {
+    const live = await readHeaders(sheets, spreadsheetId, title);
+    if (live.length === 0) {
+      await writeRow(sheets, spreadsheetId, `'${title}'!A1`, [TAB_TITLES[title]]);
+      await writeRow(sheets, spreadsheetId, `'${title}'!A3`, values);
+    }
   }
   await setStateValue(sheets, spreadsheetId, 'last_reply_check_ok', 'true');
 }
@@ -107,7 +94,7 @@ export async function ensureStructure(sheets, spreadsheetId) {
 export async function verifyTracker(sheets, spreadsheetId) {
   const meta = await sheets.spreadsheets.get({ spreadsheetId });
   const titles = (meta.data.sheets ?? []).map((sheet) => sheet.properties.title);
-  const expected = [...Object.keys(headers), 'State'];
+  const expected = ['Tracker', ...Object.keys(HEADERS), 'State'];
 
   for (const tab of expected) {
     if (!titles.includes(tab)) {
@@ -115,12 +102,17 @@ export async function verifyTracker(sheets, spreadsheetId) {
     }
   }
 
-  const headerResponse = await sheets.spreadsheets.values.get({
-    spreadsheetId,
-    range: "'Agent A'!A3:O3"
-  });
-  if ((headerResponse.data.values?.[0] ?? []).length < 15) {
-    throw new Error('Agent A headers are missing or moved.');
+  const problems = [];
+  for (const [title, values] of Object.entries(HEADERS)) {
+    const live = await readHeaders(sheets, spreadsheetId, title);
+    const missing = missingHeaders(title, live);
+    if (missing.length > 0) {
+      problems.push(`${title}: ${missing.join(', ')}`);
+    }
+  }
+
+  if (problems.length > 0) {
+    throw new Error(`Tracker headers do not match the template. ${problems.join(' | ')}`);
   }
 
   const state = await getStateValue(sheets, spreadsheetId, 'last_reply_check_ok');

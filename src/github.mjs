@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 
 const isWindows = process.platform === 'win32';
 
@@ -48,9 +49,16 @@ export function createPrivateRepo(name) {
 }
 
 export function setSecret(name, key, value) {
-  runGh(['secret', 'set', key, '--repo', name, '--body', String(value)], {
-    stdio: 'pipe'
-  });
+  mkdirSync('state', { recursive: true });
+  const path = `state/.secret-${key}`;
+  writeFileSync(path, String(value), { mode: 0o600 });
+  try {
+    runGh(['secret', 'set', key, '--repo', name, '--body-file', path], {
+      stdio: 'pipe'
+    });
+  } finally {
+    unlinkSync(path);
+  }
 }
 
 export async function commitAndPush(message) {

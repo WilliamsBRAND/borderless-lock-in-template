@@ -2,8 +2,7 @@ name: Evening Reply Check
 
 on:
   schedule:
-    - cron: '0 20 * * *'
-      timezone: Africa/Lagos
+    - cron: '0 19 * * *'
   workflow_dispatch:
 
 permissions:

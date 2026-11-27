@@ -32,13 +32,15 @@ export function previewDrafts(sheetId) {
 
 export function checkNigeriaEligibility(text) {
   const value = String(text ?? '').toLowerCase();
-  if (/nigeria|worldwide|global|any country|open to all/.test(value)) {
-    return { answer: 'Yes', evidence: 'Explicit Nigeria or worldwide acceptance.' };
-  }
-  if (/not available in nigeria|exclude nigeria|nigeria not eligible|us only|uk only|eu only/.test(value)) {
+
+  if (/not available in nigeria|exclude nigeria|nigeria not eligible|us only|uk only|eu only|united states only|united kingdom only/.test(value)) {
     return { answer: 'No', evidence: 'Explicit restriction found.' };
   }
-  return { answer: 'Unclear', evidence: 'No explicit Nigeria eligibility statement.' };
+  if (/nigeria is eligible|nigeria accepted|open to candidates in nigeria|worldwide|global applicants|any country|open to all/.test(value)) {
+    return { answer: 'Yes', evidence: 'Explicit Nigeria or worldwide acceptance.' };
+  }
+
+  return { answer: 'Unclear', evidence: 'Remote, region, time zone or "Africa" wording alone does not confirm eligibility.' };
 }
 
 export function dedupeByUrl(rows, incoming) {
@@ -85,12 +87,14 @@ export async function searchSources(query) {
 }
 
 export function realSendAllowed(ctx) {
-  return ctx.approval.realOutreachEnabled === true && ctx.approval.templatesApproved === true;
+  return ctx.approval.realOutreachEnabled === true
+    && ctx.approval.templatesApproved === true
+    && ctx.approval.contactQueueApproved === true;
 }
 
 export function requireApproval(ctx) {
   if (!realSendAllowed(ctx)) {
-    throw new Error('Send held: outreach approval is not enabled.');
+    throw new Error('Send held: approve templates, contact queue and real outreach in config/approval.json first.');
   }
 }
 
@@ -99,5 +103,16 @@ export function todayWAT() {
 }
 
 export function renderTemplate(template, values) {
-  return String(template).replace(/\{\{(\w+)\}\}/g, (_, key) => values[key] ?? '');
+  return String(template)
+    .replace(/\{\{([^}]+)\}\}/g, (_, key) => values[key] ?? '')
+    .replace(/\[([^\]]+)\]/g, (_, key) => values[key] ?? `[${key}]`);
+}
+
+export function unresolvedPlaceholders(text) {
+  return String(text ?? '').match(/\[[^\]]+\]/g) ?? [];
+}
+
+export async function loadFramework(type) {
+  const path = type === 'client' ? 'templates/client-outreach.md' : 'templates/job-outreach.md';
+  return readFile(path, 'utf8');
 }

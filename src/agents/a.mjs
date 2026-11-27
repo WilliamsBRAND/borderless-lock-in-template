@@ -6,6 +6,8 @@ import {
   searchSources,
   todayWAT
 } from './common.mjs';
+import { readHeaders } from '../tracker.mjs';
+import { ensureRow, getValue, setValue, appendNote } from '../headers.mjs';
 import { readRows, appendRows } from '../sheets.mjs';
 
 const ctx = await context();
@@ -13,7 +15,9 @@ if (!ctx.sheetId) {
   throw new Error('GOOGLE_SHEET_ID is missing.');
 }
 
-const range = "'Agent A'!A4:O";
+const title = 'Agent A';
+const range = `'${title}'!A4:R`;
+const liveHeaders = await readHeaders(ctx.google.sheets, ctx.sheetId, title);
 const existing = await readRows(ctx.google.sheets, ctx.sheetId, range);
 const queries = [...ctx.search.roles.slice(0, 3), ...ctx.search.services.slice(0, 2)].filter(Boolean);
 const found = [];
@@ -31,23 +35,16 @@ for (const item of fresh) {
     continue;
   }
   const eligibility = checkNigeriaEligibility(`${item.description} ${item.location}`);
-  rows.push([
-    item.role,
-    item.company,
-    item.url,
-    '',
-    `Matched your target: ${queries[0] ?? 'profile'}. ${eligibility.evidence}`,
-    today,
-    'Agent A',
-    'New',
-    eligibility.answer,
-    '',
-    item.location,
-    '',
-    '',
-    '',
-    `Found by Agent A. Eligibility: ${eligibility.answer}. Verify before applying.`
-  ]);
+  let row = ensureRow([], title);
+  row = setValue(row, title, 'Company Name', item.company, liveHeaders);
+  row = setValue(row, title, 'Role', item.role, liveHeaders);
+  row = setValue(row, title, 'Hiring Link', item.url, liveHeaders);
+  row = setValue(row, title, 'Eligibility / Requirements', eligibility.evidence, liveHeaders);
+  row = setValue(row, title, 'Date Found', today, liveHeaders);
+  row = setValue(row, title, 'Nigeria Eligible?', eligibility.answer, liveHeaders);
+  row = setValue(row, title, 'Location / Remote', item.location, liveHeaders);
+  row = appendNote(row, title, `Found by Agent A on ${today}. Confirm eligibility and fit before applying.`, liveHeaders);
+  rows.push(row);
 }
 
 if (ctx.dryRun) {
@@ -57,4 +54,6 @@ if (ctx.dryRun) {
   console.log(`Agent A wrote ${written} rows.`);
 }
 
+console.log(`Jobs and client leads found: ${rows.length}.`);
+console.log(`Rows needing manual confirmation: ${rows.filter((row) => getValue(row, title, 'Nigeria Eligible?', liveHeaders) === 'Unclear').length}.`);
 await previewDrafts(ctx.sheetId);

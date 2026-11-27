@@ -74,7 +74,7 @@ GitHub Actions uses UTC. These UTC crons produce the Notion WAT times.
 
 ## Files to read
 
-See `MANIFEST.md` for the file order.
+See `MANIFEST.md` for the file order. `notion-reference/README.md` maps every Notion item to its repo location, and `notion-reference/NOTION-FULL.txt` is the raw verbatim Notion archive.
 
 ## Repo links
 

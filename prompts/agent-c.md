@@ -1,0 +1,1 @@
+Here is my updated Agent C target list. Match the companies and work contacts to the Agent C tab and add the new details. Keep the history and place in the queue for companies already in a sequence. I approve outreach to the contacts I’ve marked as approved using my saved Agent C templates. Tell me which contacts are ready and what information is missing.

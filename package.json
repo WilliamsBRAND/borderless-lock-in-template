@@ -1,0 +1,30 @@
+{
+  "name": "borderless-lock-in-template",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "test:send": "node scripts/test-send.mjs",
+    "test:reply": "node scripts/test-reply.mjs",
+    "agent:a": "node src/agents/a.mjs",
+    "agent:b": "node src/agents/b.mjs",
+    "agent:c": "node src/agents/c.mjs",
+    "agent:d": "node src/agents/d.mjs",
+    "agent:cv": "node src/agents/cv.mjs",
+    "reply:check": "node src/replies.mjs",
+    "test": "vitest run",
+    "extract:prompts": "node tools/extract-notion-prompts.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "googleapis": "^144.0.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}

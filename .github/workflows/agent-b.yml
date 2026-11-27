@@ -1,0 +1,38 @@
+name: Agent B Outreach
+
+on:
+  schedule:
+    - cron: '0 7 * * 5'
+      timezone: Africa/Lagos
+    - cron: '0 19 * * 5'
+      timezone: Africa/Lagos
+    - cron: '0 8 * * 6'
+      timezone: Africa/Lagos
+    - cron: '0 9 * * 1,3'
+      timezone: Africa/Lagos
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - name: Write Google credentials
+        run: printf '%s' "$GOOGLE_CREDENTIALS" > google-credentials.json
+        env:
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+      - name: Run Agent B
+        run: npm run agent:b
+        env:
+          GOOGLE_CREDENTIALS_FILE: google-credentials.json
+          GOOGLE_SHEET_ID: ${{ secrets.SHEET_ID }}
+          STUDENT_EMAIL: ${{ secrets.STUDENT_EMAIL }}
+          DRY_RUN: 'false'
+          RUN_MODE: ${{ github.event.schedule == '0 7 * * 5' && 'friday_report' || github.event.schedule == '0 19 * * 5' && 'first_email' || github.event.schedule == '0 8 * * 6' && 'backup' || github.event.schedule == '0 9 * * 1,3' && 'follow_up' || 'friday_report' }}

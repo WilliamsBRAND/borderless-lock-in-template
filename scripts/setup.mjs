@@ -17,7 +17,7 @@ async function setup() {
   }
 
   const profile = await writeConfig(markdown);
-  if (!profile.approvedIntake) {
+  if (profile.APPROVED !== 'yes') {
     throw new Error('Set APPROVED: yes in intake/answers.md after checking every answer, then run npm run setup again.');
   }
 
@@ -27,16 +27,17 @@ async function setup() {
   const credentials = await resolveCredentials();
   const google = googleClients(credentials);
 
-  const sheetId = await copyTracker(google.drive, profile.name);
+  const savedSheetId = JSON.parse(await readFile('config/tracker.json', 'utf8')).sheetId;
+  const sheetId = savedSheetId || await copyTracker(google.drive, profile.NAME);
   await ensureStructure(google.sheets, sheetId);
   await verifyTracker(google.sheets, sheetId);
   await writeFile('config/tracker.json', JSON.stringify({ sheetId }, null, 2));
 
-  const repoName = `borderless-lock-in-${profile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+  const repoName = `borderless-lock-in-${profile.NAME.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
   createPrivateRepo(repoName);
   setSecret(repoName, 'GOOGLE_CREDENTIALS', JSON.stringify(credentials));
   setSecret(repoName, 'SHEET_ID', sheetId);
-  setSecret(repoName, 'STUDENT_EMAIL', profile.email);
+  setSecret(repoName, 'STUDENT_EMAIL', profile.EMAIL);
 
   await commitAndPush('chore: configure Borderless Lock-In tracker');
   await previewDrafts(sheetId);

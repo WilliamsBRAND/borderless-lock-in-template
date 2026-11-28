@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parseAnswers, splitList } from './intake.mjs';
 
 export async function writeConfig(markdownText) {
@@ -47,7 +47,13 @@ export async function writeConfig(markdownText) {
     realOutreachEnabled: false
   }, null, 2));
 
-  await writeFile('config/tracker.json', JSON.stringify({ sheetId: '' }, null, 2));
+  let sheetId = '';
+  try {
+    sheetId = JSON.parse(await readFile('config/tracker.json', 'utf8')).sheetId || '';
+  } catch {
+    void 0;
+  }
+  await writeFile('config/tracker.json', JSON.stringify({ sheetId }, null, 2));
 
   return a;
 }

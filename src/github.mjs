@@ -1,13 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
-
-const isWindows = process.platform === 'win32';
 
 function run(command, args, options = {}) {
-  return execFileSync(command, args, {
-    shell: isWindows,
-    ...options
-  });
+  return execFileSync(command, args, options);
 }
 
 function runGit(args, options = {}) {
@@ -38,27 +32,37 @@ export function ensureGhSignedIn() {
 
 export function createPrivateRepo(name) {
   ensureGitRepo();
+  let currentRemote = '';
+  try {
+    currentRemote = runGit(['remote', 'get-url', 'origin'], {
+      encoding: 'utf8',
+      stdio: 'pipe'
+    }).trim();
+  } catch {
+    void 0;
+  }
+  if (currentRemote.includes(name)) {
+    return;
+  }
   try {
     runGit(['remote', 'remove', 'origin'], { stdio: 'pipe' });
   } catch {
     void 0;
   }
-  runGh(['repo', 'create', name, '--private', '--source=.', '--remote=origin', '--push', '--confirm'], {
+  runGh(['repo', 'create', name, '--private', '--source=.', '--remote=origin', '--push'], {
     stdio: 'inherit'
   });
 }
 
 export function setSecret(name, key, value) {
-  mkdirSync('state', { recursive: true });
-  const path = `state/.secret-${key}`;
-  writeFileSync(path, String(value), { mode: 0o600 });
-  try {
-    runGh(['secret', 'set', key, '--repo', name, '--body-file', path], {
-      stdio: 'pipe'
-    });
-  } finally {
-    unlinkSync(path);
-  }
+  const owner = runGh(['api', 'user', '--jq', '.login'], {
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe']
+  }).trim();
+  runGh(['secret', 'set', key, '--repo', `${owner}/${name}`], {
+    input: String(value),
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
 }
 
 export async function commitAndPush(message) {
